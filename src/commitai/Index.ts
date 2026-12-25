@@ -37,7 +37,7 @@ if (!repoCheck) {
     throw new Error("This directory dosen't appear to be a git repo. Make sure to init first.")
 }
 
-const project = await projects.initialize()
+const project = projects.getInfo()
 
 try {
     // await commitAI.checkGitIgnoreFile()
@@ -47,7 +47,7 @@ try {
 }
 
 console.log(`[${Tags.CommitAI}] Project Name        : ${project.name}`)
-console.log(`[${Tags.CommitAI}] Project path        : ${project.project_path}`)
+console.log(`[${Tags.CommitAI}] Project path        : ${project.projectPath}`)
 console.log(`[${Tags.CommitAI}] Working on branch   : ${branch}`)
 
 const gitDiffContent = await commitAI.fetchGitChanges()
