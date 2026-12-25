@@ -4,8 +4,6 @@
     <br/>
     <img src="https://img.shields.io/badge/Node.js-v21+-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js"/>
     <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"/>
-    <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
-    <img src="https://img.shields.io/badge/Docker-required-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/>
     <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-lightgrey?style=for-the-badge" alt="Platform"/>
     <br/>
     <img src="https://img.shields.io/github/stars/adwerygaming/commitai?style=for-the-badge" alt="GitHub Stars"/>
@@ -20,22 +18,20 @@
 1. **Run `wcm`** from any project directory (optionally with context: `wcm "refactored auth module"`)
 2. **Read working directory** — the script captures your current directory and passes it to CommitAI
 3. **Validate git repo** — checks the directory is a valid git repository
-4. **Init project in DB** — upserts the project into the database (tracked by path)
-5. **Check `.gitignore`** — automatically adds `.commitai/*` entry if missing
-6. **Load project context** — reads `.commitai/commitai.md` if it exists, for project-specific AI hints
-7. **Fetch git changes**
+4. **Init project config** — creates `.commitai/` and an empty `.commitai/commitAI.md` if they don't exist
+5. **Load project context** — reads `.commitai/commitAI.md` if it has content, for project-specific AI hints
+6. **Fetch git changes**
    - Tracked changes via `git diff HEAD` (lock files excluded)
    - Untracked new files via `git ls-files --others`
-8. **Send to AI** — builds a layered prompt:
+7. **Send to AI** — builds a layered prompt:
    - System prompt (commit format rules)
    - Project context (if any)
    - User context from args (if any)
    - Git diff content
-9. **AI returns a structured commit message array**
-   - `[0]` Title — plain summary: `"Add database persistence for commits"`
-   - `[1..n]` Body lines — typed format: `"- feat(db): add commits and stats tables"`
-10. **Log to DB** — saves the commit messages and token usage stats
-11. **Commit & push** — runs `git add .` → `git commit` → `git push`
+8. **AI returns a structured commit message array**
+   - `[0]` Title — plain summary: `"Improve commit message prompt handling"`
+   - `[1..n]` Body lines — typed format: `"- feat(cli): add confirmation prompt before push"`
+9. **Commit & push** — prompts for confirmation (unless `--no-confirm` / `-nc` is passed), then runs `git add .` → `git commit` → `git push`
 
 ## Result
 #### Console
@@ -101,10 +97,6 @@ Address several minor issues and improve code quality
 - OS: [Linux](https://archlinux.org) / [Windows](https://www.microsoft.com/en-us/software-download/windows11)
 - [Node.js](https://nodejs.org) v21+
 - [Git](https://git-scm.com) installed and available in PATH
-- [Docker & Docker Compose](https://docs.docker.com/compose/install/)
-
-> [!IMPORTANT]
-> Docker here is required for hosting the database (postgres). See [the docker compose file](./docker/docker-compose.yml) for details. You can also connect to an external Postgres instance by setting the appropriate environment variables.
 
 ### Installation
 1. Clone the repository:
@@ -117,14 +109,7 @@ Address several minor issues and improve code quality
     npm install
     ```
 3. Copy [`.env.example`](./.env.example) to `.env` and fill in the required environment variables.
-4. Do the same for docker, copy [`.env.example`](./docker/.env.example) to `docker/.env` and fill in the required environment variables for the database connection.
-5. Start the database using Docker Compose:
-    ```bash
-    cd docker
-    docker-compose up -d
-    ```
-    Make sure the database is running and accessible with the credentials you provided in the `.env` file.
-6. Setup the `wcm` command. Please follow the instructions below depending on your OS
+4. Setup the `wcm` command. Please follow the instructions below depending on your OS
     <details>
     <summary><b>Linux</b></summary>
 
@@ -178,10 +163,10 @@ Address several minor issues and improve code quality
 3. The AI will generate a commit message based on the git changes and the provided context, then automatically commit and push the changes. [See example output above](#result).
 
 > [!IMPORTANT]
-> The output quality depends on **user context** (the argument you pass) and **project context** (the `.commitai/commitai.md` file, recommended to set up). Without either, the AI will generate a more generic commit message based solely on the git diff.
+> The output quality depends on **user context** (the argument you pass) and **project context** (the `.commitai/commitAI.md` file, recommended to set up). Without either, the AI will generate a more generic commit message based solely on the git diff.
 
 ### Customizing AI Behavior (Project Context)
-You can create a `.commitai/commitai.md` file in the **root of your project** (where you run `wcm`) to provide **project context** — persistent, project-specific instructions that are sent to the AI on every run.
+On first run in a git repository, CommitAI automatically creates a `.commitai/` directory and an empty `.commitai/commitAI.md` file in the **root of your project**. If the file is empty, it is ignored; once you add content to it, CommitAI sends it as **project context** on every run.
 
 Useful things to put in it:
 - What the project is about

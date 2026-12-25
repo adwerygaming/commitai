@@ -5,9 +5,7 @@ import { type SimpleGit, simpleGit } from 'simple-git';
 import { fileURLToPath } from 'url';
 import { AIProvider } from '../AIProvider/AIProvider.js';
 import Tags from '../utils/Tags.js';
-import { Commits } from './Commits.js';
 import { Projects } from './Projects.js';
-import { Stats } from './Stats.js';
 
 interface SummarizeProp {
     diffChanges: string;
@@ -146,7 +144,8 @@ export class CommitAI {
 
             const result = await aiProvider.generate({
                 systemPrompt: summarySystemPrompt,
-                userPrompt: userPrompt
+                userPrompt: userPrompt,
+                modelToUse: "ai_summary"
             });
 
             if (!result) {
@@ -171,7 +170,7 @@ export class CommitAI {
 
     async processPrompt({ diffChanges, userContext }: SummarizeProp): Promise<ProceededPromts> {
         const systemPrompt = await this.fetchSystemPrompt(SystemPromptType.GIT_COMMIT)
-        const projectContext = await this.projects.getContext()
+        const projectContext = this.projects.getContext()
 
         // 200k for meta-llama/llama-4-scout-17b-16e-instruct
         const diffLength = diffChanges.length
@@ -241,26 +240,6 @@ export class CommitAI {
         }
     }
 
-    async logSummary(data: SummarizeResult): Promise<boolean> {
-        const project = await this.projects.resolvePath()
-        if (!project) {
-            console.log(`[${Tags.Error}] Failed to resolve project. Cannot log summary.`)
-            return false
-        }
-
-        const commit = new Commits(project.id)
-        const addCommitRes = await commit.add(data.changes)
-        const stat = new Stats(addCommitRes.id)
-
-        await stat.add({
-            model_version: data.model ?? "Unknown Model",
-            prompt_token_count: data.usageMetadata?.prompt_tokens ?? 0,
-            total_token_count: data.usageMetadata?.total_tokens ?? 0,
-            candidates_token_count: 0,
-        })
-        return true
-    }
-
     async checkGitIgnoreFile(): Promise<true> {
         try {
             const ignoreFilePath = path.join(this.directoryPath, ".gitignore")
@@ -283,9 +262,13 @@ export class CommitAI {
 
     async fetchConfigDir(): Promise<string> {
         const commitAIDirPath = path.join(this.directoryPath, ".commitai")
-        const commitAIDirExists = fs.existsSync(commitAIDirPath)
-        if (!commitAIDirExists) {
-            fs.mkdirSync(commitAIDirPath)
+        if (!fs.existsSync(commitAIDirPath)) {
+            fs.mkdirSync(commitAIDirPath, { recursive: true })
+        }
+
+        const contextFilePath = path.join(commitAIDirPath, "commitAI.md")
+        if (!fs.existsSync(contextFilePath)) {
+            fs.writeFileSync(contextFilePath, "", "utf-8")
         }
 
         return commitAIDirPath

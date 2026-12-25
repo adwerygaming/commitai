@@ -11,12 +11,6 @@ const envSchema = z.object({
     MASDEPAN_DEV_ENV: z.enum(["1", "0"]).optional(),
     NODE_ENV: z.enum(["PROD", "DEV"]).optional(),
 
-    DB_HOST: z.string(),
-    DB_PORT: z.string(),
-    DB_USER: z.string(),
-    DB_NAME: z.string(),
-    DB_PASSWORD: z.string(),
-
     GEMINI_API_KEY: z.string(),
 
     MASDEPAN_PROXY_APIKEY: z.string(),

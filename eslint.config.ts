@@ -31,7 +31,7 @@ const config: Linter.FlatConfig[] = [
   },
 
   {
-    ignores: ["dist", "build", "node_modules", "docker"]
+    ignores: ["dist", "build", "node_modules"]
   }
 ];
 
