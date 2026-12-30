@@ -39,7 +39,8 @@ export class CommitAI {
     private readonly directoryPath: string
     private projects: Projects
 
-    private maxCharacterLimit = 25000
+    private maxCharacterLimit = 10000
+    private requestDelayMs = 2000
 
     constructor (
         directoryPath: string
@@ -117,6 +118,10 @@ export class CommitAI {
         }
     }
 
+    private delay(ms: number): Promise<void> {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
     private chunkContent(content: string, maxLength: number): string[] {
         const chunks: string[] = [];
         for (let i = 0; i < content.length; i += maxLength) {
@@ -141,7 +146,12 @@ export class CommitAI {
 
         const summarySystemPrompt = await this.fetchSystemPrompt(SystemPromptType.GIT_COMMIT);
 
-        const summaryPromises = chunks.map(async (chunk, index) => {
+        const summaries: (string | null)[] = [];
+
+        for (let index = 0; index < chunks.length; index++) {
+            const chunk = chunks[index];
+            console.log(`[${Tags.CommitAI}] Processing chunk ${index + 1} of ${chunks.length}...`);
+
             const userPrompt = `Chunk ${index + 1} of ${chunks.length}:\n\n${chunk}`;
 
             const result = await aiProvider.generate({
@@ -151,13 +161,14 @@ export class CommitAI {
 
             if (!result) {
                 console.log(`[${Tags.CommitAI}] Failed to summarize chunk ${index + 1}. Using original chunk as fallback.`);
-                return null;
+                summaries.push(null);
+            } else {
+                summaries.push(result.content);
             }
 
-            return result.content;
-        });
-
-        const summaries = await Promise.all(summaryPromises);
+            console.log(`[${Tags.CommitAI}] Waiting ${this.requestDelayMs / 1000}s before next request...`);
+            await this.delay(this.requestDelayMs);
+        }
 
         const combinedSummary = summaries.join('\n\n--- [NEXT CHUNK SUMMARY] ---\n\n');
 
