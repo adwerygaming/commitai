@@ -248,6 +248,7 @@ Before returning the JSON array, verify:
 * Every body line is 72 characters or fewer.
 * Every body line is based on the diff.
 * No markdown or extra text is included.
+* Every entry ended with comma (",")
 
 ## Example output shape
 

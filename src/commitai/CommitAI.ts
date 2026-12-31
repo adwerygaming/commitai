@@ -37,7 +37,7 @@ export class CommitAI {
     private readonly directoryPath: string
     private projects: Projects
 
-    private maxCharacterLimit = 10000
+    private maxCharacterLimit = 5000
     private requestDelayMs = 2000
 
     constructor (
@@ -165,7 +165,6 @@ export class CommitAI {
                 summaries.push(result.content);
             }
 
-            console.log(`[${Tags.CommitAI}] Waiting ${this.requestDelayMs / 1000}s before next request...`);
             await this.delay(this.requestDelayMs);
         }
 
